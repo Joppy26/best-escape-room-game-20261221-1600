@@ -1,157 +1,67 @@
-// Inventory: the found tools, their names, and the little painted icons used
-// both in the room (where they lie) and in the inventory bar (where they ride).
-
-export const ITEMS = {
-  can: { id: 'can', name: 'Watering can', hint: 'Empty. The fountain is right there.' },
-  canFull: { id: 'canFull', name: 'Can of fountain water', hint: 'Something dry and thirsty wants this.' },
-  shears: { id: 'shears', name: 'Pruning shears', hint: 'Sharp enough for the ivy on the drawer.' },
-  brassKey: { id: 'brassKey', name: 'Brass key', hint: 'Fits the big keyhole in the iron door.' },
-  prism: { id: 'prism', name: 'Glass prism', hint: 'It wants a beam of moonlight.' },
+// Inventory: what the keeper has found, drawn as labelled slots.
+export const ITEM_DEFS = {
+  smallKey: { name: 'SMALL KEY', note: 'from the boot', color: '#ffd166' },
+  crank: { name: 'PUMP CRANK', note: 'fits the pump', color: '#f4a261' },
+  logbook: { name: 'LOGBOOK', note: 'count the flashes', color: '#e9c46a' },
+  ironKey: { name: 'IRON KEY', note: 'opens Lock 1', color: '#ced4da' },
+  fuse: { name: 'LAMP FUSE', note: 'lights the desk', color: '#90e0a8' },
+  chartCopy: { name: 'CHART COPY', note: 'low row, high tide', color: '#a8dadc' },
 };
 
-export function createInventory() {
-  const held = [];
-  let selected = null;
-  return {
-    held,
-    get selected() { return selected; },
-    has(id) { return held.includes(id); },
-    add(id) { if (!held.includes(id)) held.push(id); },
-    remove(id) {
-      const i = held.indexOf(id);
-      if (i >= 0) held.splice(i, 1);
-      if (selected === id) selected = null;
-    },
-    replace(oldId, newId) {
-      const i = held.indexOf(oldId);
-      if (i >= 0) held[i] = newId; else this.add(newId);
-      if (selected === oldId) selected = newId;
-    },
-    select(id) { selected = selected === id ? null : id; return selected; },
-    clearSelection() { selected = null; },
-  };
-}
-
-// ---- item icons, drawn at (x, y) inside a box of `size` -------------------
-
-export function drawWateringCan(ctx, x, y, size, full) {
-  const s = size / 64;
+export function drawItemIcon(ctx, id, cx, cy, color) {
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.fillStyle = full ? '#2e9cca' : '#7fb3c8';
-  ctx.strokeStyle = '#12303f';
-  ctx.lineWidth = 3;
-  // body
-  ctx.beginPath();
-  ctx.roundRect(14, 24, 30, 30, 6);
-  ctx.fill(); ctx.stroke();
-  // spout + rose head
-  ctx.beginPath();
-  ctx.moveTo(16, 34); ctx.lineTo(2, 20); ctx.lineTo(8, 14); ctx.lineTo(20, 26);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffd166';
-  ctx.beginPath(); ctx.arc(5, 15, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // handle
-  ctx.strokeStyle = '#12303f';
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(46, 36, 11, -1.2, 1.5); ctx.stroke();
-  ctx.beginPath(); ctx.arc(29, 24, 12, Math.PI, 0); ctx.stroke();
-  if (full) {
-    ctx.fillStyle = '#bdefff';
-    ctx.beginPath(); ctx.ellipse(29, 28, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#4cc9f0';
-    for (const dx of [-2, 4, 10]) {
-      ctx.beginPath(); ctx.arc(dx, 26 + (dx % 3) * 4, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.lineCap = 'round';
+  if (id === 'smallKey' || id === 'ironKey') {
+    ctx.beginPath(); ctx.arc(cx - 16, cy, 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 30, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 20, cy); ctx.lineTo(cx + 20, cy + 13); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 30, cy); ctx.lineTo(cx + 30, cy + 16); ctx.stroke();
+  } else if (id === 'crank') {
+    ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 22, cy - 14); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + 26, cy - 17, 7, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'logbook' || id === 'chartCopy') {
+    ctx.strokeRect(cx - 24, cy - 18, 48, 36);
+    ctx.beginPath(); ctx.moveTo(cx, cy - 18); ctx.lineTo(cx, cy + 18); ctx.stroke();
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.moveTo(cx - 18, cy - 8 + i * 9); ctx.lineTo(cx - 5, cy - 8 + i * 9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 5, cy - 8 + i * 9); ctx.lineTo(cx + 18, cy - 8 + i * 9); ctx.stroke();
     }
+  } else if (id === 'fuse') {
+    ctx.strokeRect(cx - 10, cy - 24, 20, 48);
+    ctx.beginPath(); ctx.moveTo(cx, cy - 24); ctx.lineTo(cx, cy + 24); ctx.stroke();
   }
   ctx.restore();
 }
 
-export function drawShears(ctx, x, y, size) {
-  const s = size / 64;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.lineCap = 'round';
-  // blades
-  ctx.fillStyle = '#dfe7ee';
-  ctx.strokeStyle = '#26313b';
-  ctx.lineWidth = 2.5;
-  for (const flip of [1, -1]) {
-    ctx.beginPath();
-    ctx.moveTo(32, 34);
-    ctx.lineTo(32 + 20 * flip, 6);
-    ctx.lineTo(32 + 8 * flip, 34);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  // pivot
-  ctx.fillStyle = '#ffc53d';
-  ctx.beginPath(); ctx.arc(32, 36, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // handles
-  ctx.strokeStyle = '#c0392b';
-  ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.ellipse(20, 52, 8, 10, 0.5, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(44, 52, 8, 10, -0.5, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
-}
-
-export function drawBrassKey(ctx, x, y, size) {
-  const s = size / 64;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.strokeStyle = '#8a5a12';
-  ctx.fillStyle = '#ffc53d';
-  ctx.lineWidth = 4;
-  // bow
-  ctx.beginPath(); ctx.arc(18, 20, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath(); ctx.arc(18, 20, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // shaft
-  ctx.strokeStyle = '#e8a91c';
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(26, 28); ctx.lineTo(52, 54); ctx.stroke();
-  // teeth
-  ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(44, 46); ctx.lineTo(54, 40); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(50, 52); ctx.lineTo(60, 47); ctx.stroke();
-  ctx.restore();
-}
-
-export function drawPrism(ctx, x, y, size) {
-  const s = size / 64;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  const grad = ctx.createLinearGradient(8, 54, 56, 10);
-  grad.addColorStop(0, '#7be0ff');
-  grad.addColorStop(0.5, '#e6fbff');
-  grad.addColorStop(1, '#ffb3e2');
-  ctx.fillStyle = grad;
-  ctx.strokeStyle = '#1d4e5f';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(32, 6); ctx.lineTo(56, 54); ctx.lineTo(8, 54);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = 'rgba(29,78,95,0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(32, 6); ctx.lineTo(32, 54); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(20, 32); ctx.lineTo(46, 32); ctx.stroke();
-  // rainbow flecks
-  const flecks = ['#ef476f', '#ffc53d', '#57cc5e', '#4cc9f0'];
-  flecks.forEach((c, i) => {
-    ctx.fillStyle = c;
-    ctx.beginPath(); ctx.arc(50 + i * 3, 58 - i * 5, 2.6, 0, Math.PI * 2); ctx.fill();
+export function drawInventory(ctx, state, roundRect, text) {
+  ctx.fillStyle = '#0a1d29';
+  ctx.fillRect(0, 648, 1280, 152);
+  ctx.fillStyle = '#123447';
+  ctx.fillRect(0, 648, 1280, 4);
+  text(ctx, 'INVENTORY - WHAT YOU HAVE FOUND', 24, 676, 17, '#8fd8e8', 'left', 'bold');
+  const ids = Object.keys(ITEM_DEFS);
+  ids.forEach((id, i) => {
+    const x = 24 + i * 158;
+    const y = 688;
+    const held = state.items.includes(id);
+    roundRect(ctx, x, y, 146, 96, 10, held ? '#17394d' : '#0d2433', held ? ITEM_DEFS[id].color : '#274b5e');
+    if (held) {
+      drawItemIcon(ctx, id, x + 73, y + 34, ITEM_DEFS[id].color);
+      text(ctx, ITEM_DEFS[id].name, x + 73, y + 70, 16, '#ffffff', 'center', 'bold');
+      text(ctx, ITEM_DEFS[id].note, x + 73, y + 88, 13, '#b9d6de', 'center');
+    } else {
+      text(ctx, '?', x + 73, y + 44, 30, '#33596b', 'center', 'bold');
+      text(ctx, 'not found yet', x + 73, y + 76, 13, '#4d7182', 'center');
+    }
   });
-  ctx.restore();
-}
-
-export function drawItemIcon(ctx, id, x, y, size) {
-  if (id === 'can') drawWateringCan(ctx, x, y, size, false);
-  else if (id === 'canFull') drawWateringCan(ctx, x, y, size, true);
-  else if (id === 'shears') drawShears(ctx, x, y, size);
-  else if (id === 'brassKey') drawBrassKey(ctx, x, y, size);
-  else if (id === 'prism') drawPrism(ctx, x, y, size);
+  const x = 24 + ids.length * 158 + 8;
+  roundRect(ctx, x, 688, 1280 - x - 20, 96, 10, '#0d2433', '#274b5e');
+  text(ctx, 'CLICK objects  -  type keypad digits', x + 14, 716, 15, '#d7edf2', 'left', 'bold');
+  text(ctx, 'H = hint when stalled', x + 14, 742, 15, '#9fc3cd', 'left');
+  text(ctx, 'R = restart, new codes', x + 14, 766, 15, '#9fc3cd', 'left');
 }
