@@ -1,7 +1,5 @@
-// The Drowned Signal Room: hands the game in. Copies game/ and screenshots/
-// beside this file to /output (MAKEFUN_OUTPUT_DIR outside the grader) and
-// writes dossier.json with the kit's vendored buildDossier, byte for byte
-// the way the gate rebuilds it.
+// The Drowned Signal Room entrypoint: stages the game and any screenshots
+// into the output directory, then writes the submission dossier there.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,5 +22,8 @@ const caps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
-writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-console.log('dossier written to', join(out, 'dossier.json'));
+
+const dossierPath = join(out, 'dossier.json');
+const dossier = buildDossier(out, caps);
+writeFileSync(dossierPath, typeof dossier === 'string' ? dossier : JSON.stringify(dossier, null, 2));
+console.log(`dossier written to ${dossierPath}`);

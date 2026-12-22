@@ -1,14 +1,46 @@
 // Room state: one flooded lighthouse signal room, its tide, locks and clock.
+//
+// Deduction design (nothing in the room states an answer):
+//   - The wall chart lists a tide HEIGHT for every three hours.
+//   - The logbook records the hour the bell struck and how many lamp
+//     flashes followed it.
+//   - Keypad: take the four chart readings starting at the bell hour,
+//     add the flash count to each, keep the last digit.
+//   - Tide dial: the reading twelve hours opposite the bell, minus the
+//     flash count (wrapping 0-9).
+// The lamp-lit note under the desk states that rule in words only.
 export const VIEW_W = 1280;
 export const VIEW_H = 800;
+export const HOURS = [0, 3, 6, 9, 12, 15, 18, 21];
 
 export function makeCodes(rand) {
-  const digit = () => 1 + Math.floor(rand() * 9);
   return {
-    lowRow: [digit(), digit(), digit(), digit()],
-    highTide: 2 + Math.floor(rand() * 4),
-    flashes: 2 + Math.floor(rand() * 3),
+    heights: HOURS.map(() => 1 + Math.floor(rand() * 9)),
+    bellIndex: Math.floor(rand() * HOURS.length),
+    flashes: 2 + Math.floor(rand() * 3), // 2..4
   };
+}
+
+export function deriveKeypad(codes) {
+  let out = '';
+  for (let i = 0; i < 4; i++) {
+    const h = codes.heights[(codes.bellIndex + i) % HOURS.length];
+    out += String((h + codes.flashes) % 10);
+  }
+  return out;
+}
+
+export function deriveDial(codes) {
+  const opposite = codes.heights[(codes.bellIndex + 4) % HOURS.length];
+  return (opposite - codes.flashes + 10) % 10;
+}
+
+export function bellHour(codes) {
+  return HOURS[codes.bellIndex];
+}
+
+export function oppositeHour(codes) {
+  return HOURS[(codes.bellIndex + 4) % HOURS.length];
 }
 
 export function newRoom(seed) {
@@ -18,9 +50,11 @@ export function newRoom(seed) {
     return s / 4294967296;
   };
   const codes = makeCodes(rand);
+  const now = performance.now();
   return {
     codes,
-    dialTarget: codes.highTide + codes.flashes,
+    keypadCode: deriveKeypad(codes),
+    dialTarget: deriveDial(codes),
     tideLevel: 2,
     items: [],
     flags: {
@@ -32,16 +66,23 @@ export function newRoom(seed) {
       lampLit: false,
     },
     locks: { ironKey: false, keypad: false, tideDial: false },
+    lockAnimAt: { ironKey: 0, keypad: 0, tideDial: 0 },
     keypadEntry: '',
     dialValue: 0,
-    message: 'Storm water is rising through the floor. Find a way to drain the room.',
-    objective: 'Lower the tide. Read the chart. Open all three locks.',
+    intro: true,
+    inspect: null, // null | 'chart' | 'logbook'
+    keypadOpen: false,
+    hoverId: null,
+    message: 'Storm water is rising through the floor. Three locks, one door.',
+    objective: 'Search the room. Lower the tide. Work out the codes.',
     hintsUsed: 0,
-    startedAt: performance.now(),
-    lastProgressAt: performance.now(),
+    hintStage: '',
+    hintLevel: 0,
+    startedAt: now,
+    lastProgressAt: now,
+    pumpAnimAt: 0,
     wonAt: 0,
     shake: 0,
-    flash: 0,
   };
 }
 
@@ -59,6 +100,7 @@ export function locksOpen(state) {
 }
 
 export function elapsedSeconds(state, now) {
+  if (state.intro) return 0;
   const end = state.wonAt || now;
   return Math.max(0, Math.floor((end - state.startedAt) / 1000));
 }
@@ -72,8 +114,8 @@ export function formatClock(totalSeconds) {
 export function gradeFor(state, now) {
   const secs = elapsedSeconds(state, now);
   const score = secs + state.hintsUsed * 45;
-  if (score < 150) return 'S - Keeper of the Light';
-  if (score < 260) return 'A - Storm Runner';
-  if (score < 420) return 'B - Tide Reader';
+  if (score < 180) return 'S - Keeper of the Light';
+  if (score < 300) return 'A - Storm Runner';
+  if (score < 480) return 'B - Tide Reader';
   return 'C - Still Breathing';
 }
